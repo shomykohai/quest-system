@@ -20,7 +20,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-QuestSystem="*uid://b77kvbliweux5"
+QuestSystem="*res://addons/quest_system/quest_manager.gd"
 
 [editor_plugins]
 

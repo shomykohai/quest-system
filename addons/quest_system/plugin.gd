@@ -72,6 +72,11 @@ func _register_autoload() -> void:
 	var current: String = ProjectSettings.get_setting("autoload/QuestSystem", "")
 
 	if current.begins_with("*") and _resolve_autoload_path(current.trim_prefix("*")) == manager_path:
+		if current == "*" + manager_path:
+			return
+		# Godot pre 4.6 needs the path and not UID
+		ProjectSettings.set_setting("autoload/QuestSystem", "*" + manager_path)
+		ProjectSettings.save()
 		return
 
 	if manager_path != default_path:
@@ -87,6 +92,8 @@ func _register_autoload() -> void:
 				manager.queue_free()
 
 	add_autoload_singleton("QuestSystem", manager_path)
+	ProjectSettings.set_setting("autoload/QuestSystem", "*" + manager_path)
+	ProjectSettings.save()
 
 
 func _http_request_completed(result: int, _response_code: int, _headers: PackedStringArray, body: PackedByteArray):
