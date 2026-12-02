@@ -131,24 +131,18 @@ func get_active_quests() -> Array[Quest]:
 ## Returns true if the given quest is inside the available pool,
 ## false otherwise
 func is_quest_available(quest: Quest) -> bool:
-	if available.is_quest_inside(quest):
-		return true
-	return false
+	return available.is_quest_inside(quest)
 
 
 ## Returns true if the given quest is inside the active pool,
 ## false otherwise
 func is_quest_active(quest: Quest) -> bool:
-	if active.is_quest_inside(quest):
-		return true
-	return false
+	return active.is_quest_inside(quest)
 
 
 ## Returns true if the given quest is inside the completed pool,
 ## false otherwise
 func is_quest_completed(quest: Quest) -> bool:
-	if completed.is_quest_inside(quest):
-		return true
-	return false
+	return completed.is_quest_inside(quest)
 
 #endregion
