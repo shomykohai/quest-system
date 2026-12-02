@@ -2,40 +2,24 @@
 extends EditorPlugin
 
 const REMOTE_RELEASE_URL: String = &"https://api.github.com/repos/shomykohai/quest-system/releases"
-const DEFAULT_MANAGER_UID: String = &"uid://b77kvbliweux5"
 const QuestPropertyTranslationPlugin = preload("./translation_plugin.gd")
 const QuestSystemSettings = preload("./settings.gd")
 
 var update_button: Button = null
 var translation_plugin: QuestPropertyTranslationPlugin
 
+func _enable_plugin() -> void:
+	_register_autoload()
+
+
+func _disable_plugin() -> void:
+	remove_autoload_singleton("QuestSystem")
+
+
 func _enter_tree() -> void:
 	QuestSystemSettings.initialize(_get_plugin_path())
 
-	# Override default autoload script path
-	var autoload_path: String = QuestSystemSettings.get_config_setting("autoload_script_path", "quest_manager.gd")
-	if autoload_path not in ["quest_manager.gd", DEFAULT_MANAGER_UID] and autoload_path != _get_plugin_path() + "/quest_manager.gd":
-		if autoload_path.begins_with("uid://"):
-			# The autoload is a UID path
-			var autoload = load(autoload_path).new()
-			if autoload == null or not autoload is AbstractQuestManagerAPI:
-				print_rich("[color=red][!][/color] [b]Cannot override default autoload script!\n[color=red]The script is not valid.[/color]\nUsing default script. Check QuestSystem settings.[/b]")
-				autoload_path = "quest_manager.gd"
-			autoload.queue_free()
-			autoload_path = ResourceUID.get_id_path(ResourceUID.text_to_id(autoload_path))
-
-		elif ResourceLoader.exists(autoload_path):
-			var autoload = load(autoload_path).new()
-			if autoload == null or not autoload is AbstractQuestManagerAPI:
-				print_rich("[color=red][!][/color] [b]Cannot override default autoload script!\n[color=red]The script is not valid.[/color]\nUsing default script. Check QuestSystem settings.[/b]")
-				autoload_path = "quest_manager.gd"
-			autoload.queue_free()
-		else:
-			print_rich("[color=red][!][/color] [b]Cannot override default autoload script!\n[color=red]The script does not exist.[/color]\nUsing default script. Check QuestSystem settings.[/b]")
-			autoload_path = "quest_manager.gd"
-
-
-	add_autoload_singleton("QuestSystem", autoload_path)
+	_register_autoload()
 
 	# Handle editor stuff
 	if Engine.is_editor_hint():
@@ -52,7 +36,6 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	remove_autoload_singleton("QuestSystem")
 	remove_translation_parser_plugin(translation_plugin)
 	# Ensure the update button is freed
 	if update_button:
@@ -71,6 +54,39 @@ func _get_plugin_icon() -> Texture2D:
 
 func _get_plugin_path() -> String:
 	return get_script().resource_path.get_base_dir()
+
+
+func _resolve_autoload_path(path: String) -> String:
+	if path.begins_with("res://"):
+		return path
+	if path.begins_with("uid://"):
+		var id := ResourceUID.text_to_id(path)
+		return ResourceUID.get_id_path(id) if id != ResourceUID.INVALID_ID else ""
+
+	return _get_plugin_path().path_join(path)
+
+
+func _register_autoload() -> void:
+	var manager_path := _resolve_autoload_path(QuestSystemSettings.get_config_setting("autoload_script_path", "quest_manager.gd"))
+	var default_path := _get_plugin_path().path_join("quest_manager.gd")
+	var current: String = ProjectSettings.get_setting("autoload/QuestSystem", "")
+
+	if current.begins_with("*") and _resolve_autoload_path(current.trim_prefix("*")) == manager_path:
+		return
+
+	if manager_path != default_path:
+		if not ResourceLoader.exists(manager_path):
+			print_rich("[color=red][!][/color] [b]Cannot override default autoload script!\n[color=red]The script does not exist.[/color]\nUsing default script. Check QuestSystem settings.[/b]")
+			manager_path = default_path
+		else:
+			var manager = load(manager_path).new()
+			if manager == null or not manager is AbstractQuestManagerAPI:
+				print_rich("[color=red][!][/color] [b]Cannot override default autoload script!\n[color=red]The script is not valid.[/color]\nUsing default script. Check QuestSystem settings.[/b]")
+				manager_path = default_path
+			if manager is Node:
+				manager.queue_free()
+
+	add_autoload_singleton("QuestSystem", manager_path)
 
 
 func _http_request_completed(result: int, _response_code: int, _headers: PackedStringArray, body: PackedByteArray):
